@@ -18,6 +18,20 @@ Contributions are welcome, and so are contributors! In order to keep the codebas
 5. **Document** your changes concisely and clearly.
 6. **Submit** a pull request on GitHub.
 
+## Setup the development environment
+
+Before doing anything, you need to setup the development environment once you created your branch.  
+Run
+
+```sh
+scripts/setup.sh
+```
+
+It will do useful things for you, such as adding `tools/` to your `PATH`.
+
 ## Recommended reading
 
-We also recommend that you read the [coding style guide](/CODING_STYLE.md).
+We also recommend that you read the following documents:
+
+* [The coding style guide](/CODING_STYLE.md)
+* [The project architecture overview](/ARCHITECTURE.md)
