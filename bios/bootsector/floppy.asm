@@ -36,6 +36,8 @@ start:
     jc error
     pop es
 
+    jmp 0x100:0
+
 hang:
     hlt
     jmp hang
