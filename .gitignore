@@ -6,3 +6,6 @@ build/
 
 # Disk images
 *.img
+
+# LSP
+.cache/
