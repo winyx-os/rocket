@@ -11,6 +11,8 @@ typedef uint64_t EFI_UINT64;
 
 typedef uint64_t EFI_STATUS;
 typedef void *EFI_HANDLE;
+typedef void *EFI_EVENT;
+typedef uintptr_t EFI_UINTN;
 
 typedef uint16_t CHAR16;
 typedef int32_t EFI_INT32;
@@ -26,6 +28,7 @@ typedef struct EFI_TABLE_HEADER {
 } EFI_TABLE_HEADER;
 
 typedef struct EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL;
+typedef struct EFI_SIMPLE_TEXT_INPUT_PROTOCOL EFI_SIMPLE_TEXT_INPUT_PROTOCOL;
 
 typedef EFI_STATUS (*EFI_TEXT_RESET)(
     EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL *This,
@@ -68,18 +71,49 @@ struct EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL {
     EFI_SIMPLE_TEXT_OUTPUT_MODE *Mode;
 };
 
+typedef EFI_STATUS (*EFI_TEXT_READ_KEY)(
+    EFI_SIMPLE_TEXT_INPUT_PROTOCOL *This,
+    void *Key
+);
+
+struct EFI_SIMPLE_TEXT_INPUT_PROTOCOL {
+    void *Reset;
+    EFI_TEXT_READ_KEY ReadKeyStroke;
+    EFI_EVENT WaitForKey;
+};
+
+typedef EFI_STATUS (*EFI_WAIT_FOR_EVENT)(
+    EFI_UINTN NumberOfEvents,
+    EFI_EVENT *Event,
+    EFI_UINTN *Index
+);
+
+typedef struct EFI_BOOT_SERVICES {
+    EFI_TABLE_HEADER Hdr;
+    void *RaiseTPL;
+    void *RestoreTPL;
+    void *AllocatePages;
+    void *FreePages;
+    void *GetMemoryMap;
+    void *AllocatePool;
+    void *FreePool;
+    void *CreateEvent;
+    void *SetTimer;
+    EFI_WAIT_FOR_EVENT WaitForEvent;
+} EFI_BOOT_SERVICES;
+
 typedef struct EFI_SYSTEM_TABLE {
     EFI_TABLE_HEADER Hdr;
     CHAR16 *FirmwareVendor;
     EFI_UINT32 FirmwareRevision;
     EFI_HANDLE ConsoleInHandle;
-    void *ConIn;
+    EFI_SIMPLE_TEXT_INPUT_PROTOCOL *ConIn;
     EFI_HANDLE ConsoleOutHandle;
     EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL *ConOut;
     EFI_HANDLE StandardErrorHandle;
     EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL *StdErr;
     void *RuntimeServices;
-    void *BootServices;
+    EFI_BOOT_SERVICES *BootServices;
 } EFI_SYSTEM_TABLE;
 
 #endif
