@@ -1,13 +1,21 @@
 # Rocket
 
-Rocket aims to be a fast, safe bootloader which can boot WinyxOS.
+Rocket contains separate BIOS and UEFI bootloader implementations:
 
-## Who are you?
+- [UEFI bootloader, build instructions, and architecture](./uefi/README.md)
+- [BIOS bootloader sources](./bios/)
 
-If you are a potential user or OS developer, then you may want to build the bootloader. In this case, please refer to the [build instructions](#build-instructions).
+Build the UEFI implementation from the repository root with:
 
-If you are a poential contributor, then please refer to the [contributing guide](/CONTRIBUTING.md).
+```sh
+make
+```
 
-## Build instructions
-> [!NOTE]
-> TODO
+To create a bootable UEFI image, run:
+
+```sh
+make -C uefi fat-image
+```
+
+The UEFI sources, headers, tests, documentation, build rules, and generated
+artifacts are kept in `uefi/`. BIOS-related files are kept in `bios/`.

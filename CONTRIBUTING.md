@@ -34,4 +34,4 @@ It will do useful things for you, such as adding `tools/` to your `PATH`.
 We also recommend that you read the following documents:
 
 * [The coding style guide](/CODING_STYLE.md)
-* [The project architecture overview](/ARCHITECTURE.md)
+* [The UEFI architecture overview](./uefi/ARCHITECTURE.md)

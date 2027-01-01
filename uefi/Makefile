@@ -1,52 +1,41 @@
 CC := clang
 LINKER := clang
 
-# The UEFI loads PE binaries
 TARGET_TRIPLE := x86_64-unknown-windows
 
 CFLAGS := --target=$(TARGET_TRIPLE) \
 	-std=gnu23 \
-    -ffreestanding \
-    -fshort-wchar \
-    -mno-red-zone \
-    -fno-stack-protector \
-    -mno-stack-arg-probe
+	-ffreestanding \
+	-fshort-wchar \
+	-mno-red-zone \
+	-fno-stack-protector \
+	-mno-stack-arg-probe
 
 CPPFLAGS := -I include
 
-ASMFLAGS := -I include -f win64
-
 LINKERFLAGS := --target=$(TARGET_TRIPLE) \
-    -nostdlib \
-    -Wl,-entry:efi_main \
-    -Wl,-subsystem:efi_application \
-    -fuse-ld=lld
+	-nostdlib \
+	-Wl,-entry:efi_main \
+	-Wl,-subsystem:efi_application \
+	-fuse-ld=lld
 
-# Each clang invocation writes a JSON fragment next to its object file.
-# Deferred expansion (=) so that $@ is resolved inside each recipe
 COMPILATION_DATABASE_FLAGS = -MJ $(@:.o=.json)
 
 C_SOURCES := $(shell find src -name '*.c')
-ASM_SOURCES := $(shell find src -name '*.asm')
-
 C_OBJECTS := $(patsubst src/%.c,build/%.c.o,$(C_SOURCES))
-ASM_OBJECTS := $(patsubst src/%.asm,build/%.asm.o,$(ASM_SOURCES))
-OBJECTS := $(C_OBJECTS) $(ASM_OBJECTS)
+JSON_FRAGMENTS := $(C_OBJECTS:.o=.json)
 
-# Only objects built by clang produce a fragment (assembly does not)
-CLANG_OBJECTS := $(C_OBJECTS)
-JSON_FRAGMENTS := $(CLANG_OBJECTS:.o=.json)
-
-TARGET := build//BOOTX64.EFI
+TARGET := build/BOOTX64.EFI
 COMPILE_COMMANDS := build/compile_commands.json
+KERNEL_TARGET := build/KERNEL.ELF
 
 all: $(TARGET) $(COMPILE_COMMANDS)
 
-$(TARGET): $(OBJECTS)
+$(TARGET): $(C_OBJECTS)
 	@mkdir -p $(@D)
 	$(LINKER) $(LINKERFLAGS) -o $@ $^
 
-$(COMPILE_COMMANDS): $(CLANG_OBJECTS)
+$(COMPILE_COMMANDS): $(C_OBJECTS)
 	@mkdir -p $(@D)
 	@echo '[' > $@
 	@cat $(JSON_FRAGMENTS) | sed '$$ s/,$$//' >> $@
@@ -56,23 +45,31 @@ build/%.c.o: src/%.c
 	@mkdir -p $(@D)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(COMPILATION_DATABASE_FLAGS) -c -o $@ $<
 
-build/%.asm.o: src/%.asm
+$(KERNEL_TARGET): tests/boot_smoke_kernel.c include/uefi/kernel.h include/uefi/types.h
 	@mkdir -p $(@D)
-	$(ASM) $(ASMFLAGS) -o $@ $<
+	$(CC) --target=x86_64-unknown-none-elf -std=gnu23 -ffreestanding \
+		-fno-stack-protector -fno-pic -fno-pie -fno-unwind-tables \
+		-fno-asynchronous-unwind-tables -mno-red-zone -I include -nostdlib -static \
+		-fuse-ld=lld -Wl,-Ttext,0x100000 -Wl,-e,kernel_main -Wl,-no-pie \
+		-Wl,--build-id=none -Wl,-z,max-page-size=0x1000 \
+		-Wl,-z,separate-code -o $@ $<
+
+smoke-kernel: $(KERNEL_TARGET)
 
 clean:
 	rm -rf build
 
 FAT_IMAGE := build/fat.img
 
-# Create a bootable FAT32 image.
+# Create a bootable FAT12 image containing the UEFI loader and smoke-test kernel.
 # Run in qemu:
-# qemu-system-x86_64 -bios /usr/share/ovmf/OVMF.fd -drive format=raw,file=fat.img
-fat-image:
+# qemu-system-x86_64 -bios /usr/share/ovmf/OVMF.fd -drive format=raw,file=build/fat.img
+fat-image: $(TARGET) $(KERNEL_TARGET)
 	dd if=/dev/zero of=$(FAT_IMAGE) bs=1k count=1440
 	mformat -i $(FAT_IMAGE) -f 1440 ::
 	mmd -i $(FAT_IMAGE) ::/EFI
 	mmd -i $(FAT_IMAGE) ::/EFI/BOOT
 	mcopy -i $(FAT_IMAGE) $(TARGET) ::/EFI/BOOT
+	mcopy -i $(FAT_IMAGE) $(KERNEL_TARGET) ::/EFI/BOOT
 
-.PHONY: all clean fat-image
+.PHONY: all clean fat-image smoke-kernel

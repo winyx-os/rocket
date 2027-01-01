@@ -1,14 +1,33 @@
-#include <stdint.h>
+#include <uefi/kernel.h>
 
-typedef void* EFI_HANDLE;
-typedef uint64_t EFI_STATUS;
+static CHAR16 message[] = {
+    'R', 'o', 'c', 'k', 'e', 't', ' ', 'U', 'E', 'F', 'I',
+    ' ', 'B', 'o', 'o', 't', 'l', 'o', 'a', 'd', 'e', 'r',
+    '\r', '\n', 0
+};
 
-constexpr int EFI_SUCCESS = 0;
+EFI_STATUS efi_main(
+    EFI_HANDLE image_handle,
+    void *system_table
+) {
+    if (system_table == NULL) {
+        return EFI_NOT_READY;
+    }
 
-EFI_STATUS efi_main(EFI_HANDLE image_handle,void *system_table)
-{
-    (void)image_handle;
-    (void)system_table;
+    EFI_SYSTEM_TABLE *table = (EFI_SYSTEM_TABLE *)system_table;
+    if (table->ConOut == NULL || table->BootServices == NULL) {
+        return EFI_NOT_READY;
+    }
 
-    return EFI_SUCCESS;
+    EFI_STATUS status = table->ConOut->ClearScreen(table->ConOut);
+    if (status != EFI_SUCCESS) {
+        return status;
+    }
+
+    status = table->ConOut->OutputString(table->ConOut, message);
+    if (status != EFI_SUCCESS) {
+        return status;
+    }
+
+    return efi_load_and_start_kernel(image_handle, table);
 }
